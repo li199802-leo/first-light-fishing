@@ -1,10 +1,10 @@
 # First Light Fishing
 
 [![make.fun](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200)
-![rank](https://make.fun/badge/best-fishing-game-20261213-1200/{owner}/{repo}/rank.svg)
-![reward](https://make.fun/badge/best-fishing-game-20261213-1200/{owner}/{repo}/reward.svg)
+![rank](https://make.fun/badge/best-fishing-game-20261213-1200/li199802-leo/first-light-fishing/rank.svg)
+![reward](https://make.fun/badge/best-fishing-game-20261213-1200/li199802-leo/first-light-fishing/reward.svg)
 
-<!-- Before submitting: replace {owner}/{repo} above with this repository's GitHub owner and name. -->
+<!-- Before submitting: replace li199802-leo/first-light-fishing above with this repository's GitHub owner and name. -->
 
 A complete, original fishing game that plays offline in a desktop browser.
 Open `game/index.html` — no network requests, no dependencies.
