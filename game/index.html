@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First Light Fishing — a quiet lake, one good cast</title>
+<style>html,body{margin:0;height:100%;background:#0b2233;display:grid;place-items:center;font-family:Georgia,serif}canvas{width:min(100vw,177.78vh);height:auto;display:block;box-shadow:0 20px 60px #0008;cursor:pointer}</style>
+</head><body><canvas id="c" width="1280" height="720"></canvas>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),W=1280,H=720;
+const q=new URLSearchParams(location.search);
+const SPECIES=[
+ {n:'Sunny Perch',c:'#f2b544',v:6,r:.30,w:[.2,.8]},{n:'Reed Carp',c:'#b98a4a',v:9,r:.24,w:[.6,2.2]},
+ {n:'Bluegill',c:'#4a90c2',v:11,r:.17,w:[.3,1.1]},{n:'Silver Trout',c:'#c9d6dd',v:18,r:.12,w:[.5,2.6]},
+ {n:'Catfish',c:'#5d6d7e',v:24,r:.08,w:[1.5,5]},{n:'Golden Koi',c:'#ffb703',v:55,r:.04,w:[.8,3]},
+ {n:'Moon Eel',c:'#9b8cf2',v:80,r:.03,w:[.4,1.6]},{n:'Old Lantern Fish',c:'#ff7b54',v:140,r:.02,w:[2,6]}];
+let S={mode:'ready',power:0,charging:false,bob:{x:760,y:470},fish:null,tension:0,biteAt:0,msg:'Hold SPACE or mouse to charge your cast, release to throw.',
+ coins:0,casts:14,log:[],rod:1,bait:1,t:0,ripples:[],splash:[]};
+const fishes=Array.from({length:9},(_,i)=>({x:520+Math.random()*620,y:470+Math.random()*190,s:.4+Math.random()*.8,d:Math.random()<.5?-1:1,ph:Math.random()*9,sp:SPECIES[i%5]}));
+function pick(){let r=Math.random()-(S.bait-1)*.015;for(const s of SPECIES){if(r<s.r)return s;r-=s.r}return SPECIES[0]}
+function cast(){if(S.casts<=0){S.msg='The light is gone. Press R for a new day.';return}
+ S.casts--;S.mode='waiting';S.bob={x:560+S.power*5.6,y:455+Math.random()*55};S.biteAt=S.t+1400+Math.random()*2600;
+ S.msg='The bobber settles… watch for the dip.';ripple(S.bob.x,S.bob.y);S.power=0}
+function hook(){S.mode='reeling';S.fish=pick();S.tension=42;S.msg='Hooked! Hold to reel — keep tension in the green.'}
+function land(){const s=S.fish,w=+(s.w[0]+Math.random()*(s.w[1]-s.w[0])).toFixed(1),val=Math.round(s.v*(0.7+w/3));
+ S.coins+=val;S.log.unshift({n:s.n,w,val,c:s.c});S.mode='caught';S.msg=`${s.n} — ${w} kg, sold for ${val} coins! Click or SPACE to cast again.`;
+ for(let i=0;i<26;i++)S.splash.push({x:S.bob.x,y:S.bob.y,vx:(Math.random()-.5)*5,vy:-Math.random()*5-1,l:40})}
+function ripple(a,b){S.ripples.push({x:a,y:b,r:4,a:.8})}
+function press(){if(S.mode==='ready'||S.mode==='caught'){S.charging=true;S.mode='ready'}
+ else if(S.mode==='bite')hook();else if(S.mode==='reeling')S.hold=true}
+function release(){if(S.charging){S.charging=false;cast()}S.hold=false}
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();press()}
+ if(e.code==='KeyR')Object.assign(S,{mode:'ready',coins:0,casts:14,log:[],msg:'A new dawn. Hold SPACE to charge your cast.'});
+ if(e.code==='Digit1'&&S.coins>=40&&S.rod<3){S.coins-=40;S.rod++;S.msg='A finer rod — tension is kinder now.'}
+ if(e.code==='Digit2'&&S.coins>=30&&S.bait<3){S.coins-=30;S.bait++;S.msg='Richer bait — rarer fish take notice.'}});
+addEventListener('keyup',e=>{if(e.code==='Space')release()});
+cv.addEventListener('pointerdown',press);addEventListener('pointerup',release);
+// demo states for screenshots
+if(q.get('demo')){S.coins=86;S.casts=9;S.log=[{n:'Golden Koi',w:1.8,val:63,c:'#ffb703'},{n:'Silver Trout',w:1.4,val:21,c:'#c9d6dd'},{n:'Reed Carp',w:2.0,val:14,c:'#b98a4a'},{n:'Sunny Perch',w:.5,val:6,c:'#f2b544'}];
+ if(q.get('demo')==='waiting'){S.mode='waiting';S.biteAt=1e12;S.bob={x:880,y:500};S.msg='The bobber settles… watch for the dip.'}
+ if(q.get('demo')==='reeling'){S.mode='reeling';S.fish=SPECIES[5];S.tension=58;S.bob={x:900,y:520};S.msg='Hooked! Hold to reel — keep tension in the green.'}
+ if(q.get('demo')==='caught'){S.mode='caught';S.fish=SPECIES[5];S.bob={x:470,y:430};S.msg='Golden Koi — 1.8 kg, sold for 63 coins!'}}
+function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r)}
+function fishShape(f,scale,flip){x.save();x.translate(f.x,f.y);x.scale(flip*scale,scale);
+ x.fillStyle=f.sp?f.sp.c:f.c;x.beginPath();x.ellipse(0,0,26,11,0,0,7);x.fill();
+ x.beginPath();x.moveTo(-24,0);x.lineTo(-40,-13);x.lineTo(-40,13);x.closePath();x.fill();
+ x.fillStyle='#fff9';x.beginPath();x.ellipse(4,-3,15,5,-.3,0,7);x.fill();
+ x.fillStyle='#123';x.beginPath();x.arc(16,-2,3,0,7);x.fill();x.restore()}
+function draw(){S.t+=16;const t=S.t/1000;
+ // sky
+ let g=x.createLinearGradient(0,0,0,430);g.addColorStop(0,'#2b4a73');g.addColorStop(.55,'#e8906f');g.addColorStop(1,'#ffd9a0');
+ x.fillStyle=g;x.fillRect(0,0,W,430);
+ x.fillStyle='#fff3c4';x.beginPath();x.arc(980,300,58,0,7);x.fill();
+ x.fillStyle='#ffe9a866';x.beginPath();x.arc(980,300,95,0,7);x.fill();
+ // mountains + trees
+ x.fillStyle='#3d5a80';x.beginPath();x.moveTo(0,430);x.lineTo(180,250);x.lineTo(360,430);x.lineTo(560,290);x.lineTo(760,430);x.lineTo(1020,270);x.lineTo(1280,430);x.fill();
+ x.fillStyle='#274156';for(let i=0;i<26;i++){const px=i*52+((i*37)%23),ph=60+((i*53)%70);
+  x.beginPath();x.moveTo(px,435);x.lineTo(px+16,435-ph);x.lineTo(px+32,435);x.fill()}
+ // water
+ g=x.createLinearGradient(0,430,0,H);g.addColorStop(0,'#2e7d9b');g.addColorStop(1,'#123c55');
+ x.fillStyle=g;x.fillRect(0,430,W,H-430);
+ x.strokeStyle='#ffffff33';x.lineWidth=2;
+ for(let i=0;i<34;i++){const y=452+i*8,off=Math.sin(t*1.4+i)*22;x.beginPath();
+  x.moveTo(40+((i*173)%1050)+off,y);x.lineTo(150+((i*173)%1050)+off,y);x.stroke()}
+ x.fillStyle='#ffd9a055';x.fillRect(930,435,110,270);
+ // underwater fish
+ for(const f of fishes){f.x+=f.d*f.s;if(f.x<500||f.x>1190)f.d*=-1;
+  x.globalAlpha=.55;fishShape({x:f.x,y:f.y+Math.sin(t*2+f.ph)*5,sp:f.sp},.8,f.d);x.globalAlpha=1}
+ // dock + boat + angler
+ x.fillStyle='#6b4a2f';x.fillRect(60,505,330,16);for(let i=0;i<6;i++)x.fillRect(80+i*58,505,10,70);
+ x.fillStyle='#8a5a35';x.beginPath();x.moveTo(120,585);x.lineTo(420,585);x.lineTo(370,640);x.lineTo(170,640);x.closePath();x.fill();
+ x.fillStyle='#a9713f';x.fillRect(120,575,300,14);
+ x.fillStyle='#264653';x.beginPath();x.arc(300,470,24,0,7);x.fill(); // head
+ x.fillStyle='#e9c46a';x.beginPath();x.ellipse(300,452,42,10,0,0,7);x.fill();x.fillRect(278,428,44,26); // hat
+ x.fillStyle='#2a9d8f';rr(272,492,58,88,18);x.fill(); // coat
+ x.strokeStyle='#2a9d8f';x.lineWidth=15;x.lineCap='round';
+ x.beginPath();x.moveTo(318,515);x.lineTo(392,478);x.stroke();
+ // rod + line
+ const tip={x:640,y:330-(S.mode==='reeling'?26:0)};
+ x.strokeStyle='#4a3220';x.lineWidth=6;x.beginPath();x.moveTo(392,478);
+ x.quadraticCurveTo(540,360,tip.x,tip.y);x.stroke();
+ if(S.mode!=='ready'){const dip=S.mode==='bite'?10:Math.sin(t*3)*3;
+  x.strokeStyle='#ffffffcc';x.lineWidth=2;x.beginPath();x.moveTo(tip.x,tip.y);
+  x.quadraticCurveTo((tip.x+S.bob.x)/2,Math.min(tip.y,S.bob.y)+70,S.bob.x,S.bob.y+dip);x.stroke();
+  x.fillStyle='#e63946';x.beginPath();x.arc(S.bob.x,S.bob.y+dip,9,0,7);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(S.bob.x,S.bob.y+dip-4,9,Math.PI,0);x.fill();
+  if(S.mode==='reeling'||S.mode==='caught')fishShape({x:S.bob.x-10,y:S.bob.y+26,c:S.fish.c},1.5,-1);
+  if(S.mode==='bite'){x.fillStyle='#fff';x.font='bold 44px Georgia';x.fillText('!',S.bob.x-6,S.bob.y-34)}}
+ else if(S.charging){S.power=Math.min(100,S.power+1.6);
+  x.fillStyle='#0007';rr(430,640,420,26,13);x.fill();
+  x.fillStyle=S.power>85?'#e63946':'#e9c46a';rr(436,646,408*S.power/100,14,7);x.fill();
+  x.fillStyle='#fff';x.font='16px Georgia';x.fillText('CAST POWER',590,632)}
+ // ripples & splash
+ S.ripples=S.ripples.filter(r=>r.a>0);for(const r of S.ripples){r.r+=1.6;r.a-=.012;
+  x.strokeStyle=`rgba(255,255,255,${r.a})`;x.beginPath();x.ellipse(r.x,r.y,r.r,r.r*.32,0,0,7);x.stroke()}
+ S.splash=S.splash.filter(p=>p.l>0);x.fillStyle='#dff6ff';
+ for(const p of S.splash){p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.l--;x.beginPath();x.arc(p.x,p.y,3,0,7);x.fill()}
+ // HUD
+ x.fillStyle='#0b2233cc';rr(24,22,470,104,16);x.fill();
+ x.fillStyle='#ffd9a0';x.font='bold 34px Georgia';x.fillText('First Light Fishing',44,64);
+ x.fillStyle='#eaf6ff';x.font='19px Georgia';
+ x.fillText(`🪙 ${S.coins} coins    🎣 ${S.casts} casts left    Rod Lv${S.rod} · Bait Lv${S.bait}`,44,100);
+ x.fillStyle='#0b2233cc';rr(24,652,760,48,14);x.fill();
+ x.fillStyle='#fff';x.font='20px Georgia';x.fillText(S.msg,42,683);
+ // log / shop panel
+ x.fillStyle='#0b2233d9';rr(1010,22,246,330,16);x.fill();
+ x.fillStyle='#ffd9a0';x.font='bold 22px Georgia';x.fillText("Today's Catch",1032,56);
+ x.font='17px Georgia';let ly=88;
+ if(!S.log.length){x.fillStyle='#cfe8f5';x.fillText('Nothing yet —',1032,ly);x.fillText('the lake is waiting.',1032,ly+24);ly+=56}
+ for(const e of S.log.slice(0,6)){x.fillStyle=e.c;x.beginPath();x.arc(1044,ly-6,7,0,7);x.fill();
+  x.fillStyle='#fff';x.fillText(`${e.n}`,1060,ly);x.fillStyle='#cfe8f5';
+  x.fillText(`${e.w} kg · ${e.val} 🪙`,1060,ly+21);ly+=48}
+ x.fillStyle='#ffd9a0';x.font='bold 18px Georgia';x.fillText('Shop',1032,ly+6);
+ x.fillStyle='#eaf6ff';x.font='16px Georgia';
+ x.fillText('[1] Finer rod — 40 🪙',1032,ly+32);x.fillText('[2] Richer bait — 30 🪙',1032,ly+56);
+ // tension
+ if(S.mode==='reeling'){x.fillStyle='#0008';rr(430,600,420,26,13);x.fill();
+  x.fillStyle='#2a9d8f';rr(436+408*.35,606,408*.35,14,7);x.fill();
+  x.fillStyle='#e63946';x.fillRect(436+408*S.tension/100-3,602,6,22);
+  x.fillStyle='#fff';x.font='16px Georgia';x.fillText('TENSION',600,592)}
+ // logic
+ if(S.mode==='waiting'&&S.t>S.biteAt){S.mode='bite';S.biteAt=S.t+850;S.msg='A bite! Click or SPACE — now!';ripple(S.bob.x,S.bob.y)}
+ else if(S.mode==='bite'&&S.t>S.biteAt){S.mode='ready';S.msg='It slipped away… cast again.'}
+ else if(S.mode==='reeling'&&!q.get('demo')){S.tension+=(S.hold?1.5:-1.1)+(Math.random()-.5)*1.4-(S.rod-1)*.15;
+  if(S.tension>=100){S.mode='ready';S.msg='The line snapped! Cast again.'}
+  else if(S.tension<=0)land();
+  else if(S.hold&&S.tension>35&&S.tension<70&&Math.random()<.012)land()}
+ requestAnimationFrame(draw)}
+draw();
+</script></body></html>
